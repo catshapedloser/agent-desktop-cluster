@@ -1,85 +1,51 @@
 # DIY Agent Stack
 
-Run a small Linux fleet through an AI agent, then watch its desktop work in your
-own browser. Start with one machine and add up to seven. SSH carries worker calls;
-the MCP server runs locally over stdio. No paid AI provider, cloud account or public
-HTTP endpoint is required by this project.
+Run jobs across one to seven Linux machines and watch their desktops in a browser. Your agent talks to a local Model Context Protocol (MCP) server. The server reaches each worker over SSH.
 
-This is a portable baseline derived from an owner-operated stack. Its offline
-fixtures are test evidence for the public code. They do not establish that your
-hardware, desktop, vault account or AI client works. See [feature status](docs/FEATURE_STATUS.md)
-and the [acceptance checks](docs/ACCEPTANCE.md).
+[Offline demo](#try-the-offline-demo) · [Connect a host](AIAGENT_SETUP.md) · [Features](docs/FEATURE_STATUS.md)
 
-## What you can use
+## Try the offline demo
 
-* Configurable inventory, SSH worker calls and at most four normal host requests
-  in parallel. Exact input cancellations have a separate channel capped at four.
-* Shared user shell jobs with bounded private output, persistent receipts and no
-  automatic replay. Jobs use the host's systemd user manager.
-* Explicit exclusive work reservations for critical tasks. A reservation is
-  coordination between trusted agents, not a new permission or a sandbox.
-* Default-off dedicated X11 screenshots and native input with focus/generation
-  checks, short owner input grants, public cursor identities and metadata history.
-* Loopback Desktop Studio with a clearly labeled fixture demo, fresh screenshot
-  views and optional authenticated noVNC Watch/Take control. Take control pauses
-  agents and never resumes them automatically.
-* Official Bitwarden CLI login-field staging as short-lived, single-use protected
-  references. Unlock happens privately on the host. Automated credential typing
-  requires a separately reviewed origin/focus adapter.
+Use a Debian-based Linux host with Python 3.11 or newer and a working systemd user manager. From the repository root, create a virtual environment and install the desktop and MCP components.
 
-Together mode, native audio capture, model video input, automated passkey assertions
-and phone/Windows/macOS workers are gated or absent in this baseline. The UI says
-so. See [media and passkeys](docs/MEDIA_AND_PASSKEYS.md).
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -e '.[mcp,desktop]'
+```
 
-## Quick start
+Run the offline tests, then launch Desktop Studio with simulated screens.
 
-Use an owner-controlled Debian-family Linux host with Python 3.11+ and systemd.
-Debian x86-64 and Raspberry Pi OS ARM64 are intended targets; this release has not
-been installed on every OS/board combination. Keep this project separate from any
-desktop or service you already depend on.
+```sh
+.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/diy-stack viewer --fixture
+```
 
-1. Clone this repository and create an isolated environment:
+Open the loopback URL printed in your terminal. You should see a sample desktop with no connected host. The demo sends no input. Keep the URL private because it contains a temporary viewer key.
 
-   ```sh
-   python3 -m venv .venv
-   .venv/bin/python -m pip install -e '.[mcp,desktop]'
-   ```
+If you have Node.js 18 or newer, run `node tests/test_motion.mjs` to check cursor behavior. The Python stack runs without Node.js.
 
-2. Run offline fixtures, then inspect the public Studio demo:
+## What you can control
 
-   ```sh
-   .venv/bin/python -m unittest discover -s tests -v
-   .venv/bin/diy-stack viewer --fixture
-   ```
+| Task | How it works |
+| --- | --- |
+| Run jobs | Dispatch up to four ordinary requests at once. Inspect bounded output and persistent receipts. Jobs never replay automatically. |
+| Coordinate work | Reserve a host for one agent. Reservations coordinate trusted agents and provide no isolation. |
+| Watch desktops | View fresh X11 screenshots or use authenticated noVNC. Screenshots and native input start disabled. |
+| Take control | Pause agents from the viewer. You decide when they resume. Input grants expire and focus checks guard each action. |
+| Stage a login | Unlock Bitwarden privately on the host. The CLI stages fields as short-lived, single-use references. Automated typing requires a separately reviewed origin and focus adapter. |
 
-   Open the private loopback URL printed in your own terminal. The URL contains a
-   temporary viewer key. Don't paste it into AI prompts, logs or public issues.
-   The demo connects to no host and sends no input.
+Input cancellation has a separate channel for up to four requests. See [media and passkeys](docs/MEDIA_AND_PASSKEYS.md) for limits on Together mode, audio, video and passkeys. Workers in this release run on Linux only.
 
-   If Node.js 18+ is already installed, `node tests/test_motion.mjs` also checks the
-   portable cursor/presentation helpers. Node is not needed to run the Python stack.
+## Connect a real machine
 
-3. Follow [AIAGENT_SETUP.md](AIAGENT_SETUP.md) to create private worker and
-   coordinator configs, verify SSH, then register the stdio MCP server in your
-   agent's supported MCP configuration.
+**An agent with `machine_start` can run shell commands as the configured Linux user.** Only connect agents you trust. A process running as that user can access the same files, including vault runtime files. Use a dedicated account or a reviewed broker if you need isolation.
 
-## Before real work
+1. Check [host requirements](docs/HOST_SETUP.md). Debian x86-64 and Raspberry Pi OS ARM64 are intended targets. Keep the first setup separate from services you depend on.
+2. Follow the [setup guide](AIAGENT_SETUP.md) to create private configs, verify SSH trust and register the local server over standard input and output.
+3. Run the [acceptance checks](docs/ACCEPTANCE.md) on your own hardware before granting input. The [offline test results](docs/TEST_EVIDENCE.md) cover simulated hosts.
 
-These tools run with the configured Linux user's authority. `machine_start` is
-arbitrary shell access, so only connect agents you trust. File mode checks and
-receipt guards prevent common mistakes; they do not isolate an agent from other
-files owned by the same user. Vault runtime files are protected from other Unix
-users, not from an authorized shell under that same account. Use a separate
-account or reviewed broker if you need a stronger boundary.
+Enter secrets on the host or in the official vault interface. Keep passwords, session data, browser profiles and account exports out of prompts and the repository. Review screenshots and command output before sharing them.
 
-Enter secrets yourself on the host or in the official vault UI. Keep passwords,
-session material, hardware keys, native browser profiles and account exports out
-of the repo and out of AI prompts. Screenshot and opt-in command output can expose
-private information; inspect the intended screen and command before sharing them.
+You control desktop startup, vault login, input grants and approval for consequential actions. Installation creates no persistent service and leaves firewall, DNS and login settings unchanged. No cloud account or public HTTP endpoint is required.
 
-The owner controls installation, SSH trust, desktop startup, vault login, input
-grants and approval for consequential actions. The package creates no persistent
-service on installation and changes no firewall, DNS, login, preference or secret.
-
-See [host prerequisites](docs/HOST_SETUP.md), [operations and rollback](docs/OPERATIONS.md), [security](SECURITY.md),
-[third-party notices](THIRD_PARTY_NOTICES.md) and [MIT license](LICENSE).
+[Operations and rollback](docs/OPERATIONS.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [MIT license](LICENSE)
